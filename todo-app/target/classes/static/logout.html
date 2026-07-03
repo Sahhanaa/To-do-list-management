@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Logged Out - Todo App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="logout-wrapper">
+    <div class="logout-card">
+      <div class="check-circle">✓</div>
+      <h2 style="margin:0 0 6px;">Logged Out Successfully!</h2>
+      <p style="color:var(--text-muted);font-size:14px;margin:0 0 24px;">You have been logged out.</p>
+      <a href="index.html"><button class="btn-primary">Login Again</button></a>
+    </div>
+  </div>
+
+<script src="js/api.js"></script>
+<script>
+// Ensure session is fully cleared even if user navigated here directly
+clearSession();
+</script>
+</body>
+</html>

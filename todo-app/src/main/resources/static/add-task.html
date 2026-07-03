@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Add New Task - Todo App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarSlot"></div>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1 id="pageTitle">Add New Task</h1>
+          <p id="pageSubtitle">Create a new task</p>
+        </div>
+      </div>
+
+      <div class="card form-card">
+        <div id="errorBox"></div>
+        <form id="taskForm">
+          <div class="form-group">
+            <label>Task Title</label>
+            <div class="input-wrap">
+              <input type="text" id="title" placeholder="Enter task title" required style="padding-left:14px;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Description (optional)</label>
+            <textarea id="description" placeholder="Enter task description"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Due Date (optional)</label>
+            <div class="input-wrap">
+              <input type="date" id="dueDate" style="padding-left:14px;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <div class="input-wrap">
+              <select id="priority" style="padding-left:14px;">
+                <option value="">Select Priority</option>
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary" id="submitBtn">Add Task</button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+requireAuth();
+document.getElementById('sidebarSlot').outerHTML = renderSidebar('add-task');
+attachLogoutHandler();
+
+// Support editing: /add-task.html?id=5
+const params = new URLSearchParams(window.location.search);
+const editId = params.get('id');
+
+if (editId) {
+  document.getElementById('pageTitle').textContent = 'Edit Task';
+  document.getElementById('pageSubtitle').textContent = 'Update task details';
+  document.getElementById('submitBtn').textContent = 'Update Task';
+  loadTaskForEdit(editId);
+}
+
+async function loadTaskForEdit(id) {
+  try {
+    const task = await TaskAPI.getById(id);
+    document.getElementById('title').value = task.title || '';
+    document.getElementById('description').value = task.description || '';
+    document.getElementById('dueDate').value = task.dueDate || '';
+    document.getElementById('priority').value = task.priority || 'Medium';
+  } catch (err) {
+    document.getElementById('errorBox').innerHTML = `<div class="error-msg">${err.message}</div>`;
+  }
+}
+
+document.getElementById('taskForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorBox = document.getElementById('errorBox');
+  const submitBtn = document.getElementById('submitBtn');
+  errorBox.innerHTML = '';
+
+  const payload = {
+    title: document.getElementById('title').value.trim(),
+    description: document.getElementById('description').value.trim(),
+    dueDate: document.getElementById('dueDate').value || null,
+    priority: document.getElementById('priority').value || 'Medium',
+    status: 'Pending'
+  };
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = editId ? 'Updating...' : 'Adding...';
+  try {
+    if (editId) {
+      const existing = await TaskAPI.getById(editId);
+      payload.status = existing.status;
+      await TaskAPI.update(editId, payload);
+    } else {
+      await TaskAPI.create(payload);
+    }
+    window.location.href = 'my-tasks.html';
+  } catch (err) {
+    errorBox.innerHTML = `<div class="error-msg">${err.message}</div>`;
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = editId ? 'Update Task' : 'Add Task';
+  }
+});
+</script>
+</body>
+</html>

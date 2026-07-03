@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>My Tasks - Todo App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarSlot"></div>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1>My Tasks</h1>
+          <p id="welcomeMsg">Welcome!</p>
+        </div>
+        <a href="my-tasks.html" class="back-link">← Back to My Tasks</a>
+      </div>
+
+      <div class="card form-card" id="detailWrap">
+        <div class="loading">Loading task...</div>
+      </div>
+    </main>
+  </div>
+
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+requireAuth();
+document.getElementById('sidebarSlot').outerHTML = renderSidebar('my-tasks');
+attachLogoutHandler();
+
+const user = getCurrentUser();
+document.getElementById('welcomeMsg').textContent = `Welcome, ${user.name}!`;
+
+const params = new URLSearchParams(window.location.search);
+const taskId = params.get('id');
+
+async function loadTask() {
+  const wrap = document.getElementById('detailWrap');
+  if (!taskId) {
+    wrap.innerHTML = `<div class="error-msg">No task specified.</div>`;
+    return;
+  }
+  try {
+    const task = await TaskAPI.getById(taskId);
+    wrap.innerHTML = `
+      <div class="detail-header">
+        <h2 style="margin:0;">${escapeHtml(task.title)}</h2>
+        <span class="badge ${statusBadgeClass(task.status)}">${task.status}</span>
+      </div>
+      <div class="detail-field" style="margin-top:18px;">
+        <label>Description</label>
+        <div class="val">${task.description ? escapeHtml(task.description) : '<span style="color:#9ca3af;">No description</span>'}</div>
+      </div>
+      <div class="detail-field">
+        <label>Due Date</label>
+        <div class="val">${task.dueDate || '—'}</div>
+      </div>
+      <div class="detail-field">
+        <label>Priority</label>
+        <div class="val"><span class="badge ${priorityBadgeClass(task.priority)}">${task.priority}</span></div>
+      </div>
+      <div class="detail-field">
+        <label>Status</label>
+        <div class="val"><span class="badge ${statusBadgeClass(task.status)}">${task.status}</span></div>
+      </div>
+      <div class="detail-actions">
+        <button class="btn-outline" onclick="editTask()">Edit Task</button>
+        <button class="btn-danger" onclick="removeTask()">Delete Task</button>
+      </div>
+    `;
+  } catch (err) {
+    wrap.innerHTML = `<div class="error-msg">${err.message}</div>`;
+  }
+}
+
+function editTask() {
+  window.location.href = `add-task.html?id=${taskId}`;
+}
+
+async function removeTask() {
+  if (!confirm('Delete this task?')) return;
+  try {
+    await TaskAPI.remove(taskId);
+    window.location.href = 'my-tasks.html';
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+loadTask();
+</script>
+</body>
+</html>

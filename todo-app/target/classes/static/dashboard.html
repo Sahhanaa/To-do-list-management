@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard - Todo App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarSlot"></div>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p id="welcomeMsg">Welcome!</p>
+        </div>
+        <div class="search-box">
+          <span>🔍</span>
+          <input type="text" id="searchInput" placeholder="Search user...">
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">All Users and Their Task Lists</h3>
+        <div id="tableWrap">
+          <div class="loading">Loading users...</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+requireAuth();
+document.getElementById('sidebarSlot').outerHTML = renderSidebar('dashboard');
+attachLogoutHandler();
+
+const user = getCurrentUser();
+document.getElementById('welcomeMsg').textContent = `Welcome, ${user.name}!`;
+
+let allUsers = [];
+
+async function loadUsers() {
+  const wrap = document.getElementById('tableWrap');
+  try {
+    allUsers = await UserAPI.getAll();
+    renderTable(allUsers);
+  } catch (err) {
+    wrap.innerHTML = `<div class="error-msg">${err.message}</div>`;
+  }
+}
+
+function renderTable(users) {
+  const wrap = document.getElementById('tableWrap');
+  if (users.length === 0) {
+    wrap.innerHTML = `<div class="empty-state">No users found.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table>
+      <thead>
+        <tr><th>ID</th><th>User Name</th><th>Email</th><th>Total Tasks</th></tr>
+      </thead>
+      <tbody>
+        ${users.map(u => `
+          <tr>
+            <td>${u.id}</td>
+            <td>${escapeHtml(u.name)}</td>
+            <td>${escapeHtml(u.email)}</td>
+            <td>${u.totalTasks}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  const term = e.target.value.toLowerCase();
+  const filtered = allUsers.filter(u =>
+    u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term)
+  );
+  renderTable(filtered);
+});
+
+loadUsers();
+</script>
+</body>
+</html>

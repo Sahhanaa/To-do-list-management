@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>My Tasks - Todo App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarSlot"></div>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1>My Tasks</h1>
+          <p id="welcomeMsg">Welcome!</p>
+        </div>
+        <a href="add-task.html"><button class="btn-add">+ Add Task</button></a>
+      </div>
+
+      <div class="tabs">
+        <button class="active" data-filter="all">All (<span id="countAll">0</span>)</button>
+        <button data-filter="Pending">Pending (<span id="countPending">0</span>)</button>
+        <button data-filter="Completed">Completed (<span id="countCompleted">0</span>)</button>
+      </div>
+
+      <div class="card">
+        <div id="taskListWrap"><div class="loading">Loading tasks...</div></div>
+      </div>
+    </main>
+  </div>
+
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+requireAuth();
+document.getElementById('sidebarSlot').outerHTML = renderSidebar('my-tasks');
+attachLogoutHandler();
+
+const user = getCurrentUser();
+document.getElementById('welcomeMsg').textContent = `Welcome, ${user.name}!`;
+
+let allTasks = [];
+let currentFilter = 'all';
+
+async function loadTasks() {
+  const wrap = document.getElementById('taskListWrap');
+  try {
+    allTasks = await TaskAPI.getAll();
+    updateCounts();
+    renderTasks();
+  } catch (err) {
+    wrap.innerHTML = `<div class="error-msg">${err.message}</div>`;
+  }
+}
+
+function updateCounts() {
+  document.getElementById('countAll').textContent = allTasks.length;
+  document.getElementById('countPending').textContent = allTasks.filter(t => t.status === 'Pending').length;
+  document.getElementById('countCompleted').textContent = allTasks.filter(t => t.status === 'Completed').length;
+}
+
+function renderTasks() {
+  const wrap = document.getElementById('taskListWrap');
+  const filtered = currentFilter === 'all' ? allTasks : allTasks.filter(t => t.status === currentFilter);
+
+  if (filtered.length === 0) {
+    wrap.innerHTML = `<div class="empty-state">No tasks found. <a href="add-task.html">Add one now</a>.</div>`;
+    return;
+  }
+
+  wrap.innerHTML = filtered.map(t => `
+    <div class="task-row">
+      <div class="task-left">
+        <input type="checkbox" ${t.status === 'Completed' ? 'checked' : ''} onchange="toggleStatus(${t.id}, this.checked)">
+        <span class="task-title ${t.status === 'Completed' ? 'completed' : ''}" onclick="viewTask(${t.id})">${escapeHtml(t.title)}</span>
+      </div>
+      <div class="task-actions">
+        <span class="badge ${statusBadgeClass(t.status)}">${t.status}</span>
+        <button class="icon-btn" onclick="deleteTask(${t.id})" title="Delete">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewTask(id) {
+  window.location.href = `view-task.html?id=${id}`;
+}
+
+async function toggleStatus(id, checked) {
+  const task = allTasks.find(t => t.id === id);
+  if (!task) return;
+  const newStatus = checked ? 'Completed' : 'Pending';
+  try {
+    await TaskAPI.update(id, {
+      title: task.title,
+      description: task.description,
+      dueDate: task.dueDate,
+      priority: task.priority,
+      status: newStatus
+    });
+    await loadTasks();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  try {
+    await TaskAPI.remove(id);
+    await loadTasks();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+document.querySelectorAll('.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderTasks();
+  });
+});
+
+loadTasks();
+</script>
+</body>
+</html>
